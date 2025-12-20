@@ -27,6 +27,18 @@ already in gpu2/3, ask for zmm
 ## 1.2 SaProt
 from: https://github.com/westlake-repl/SaProt.git
 
+**install**:
+```
+conda create -n SaProt python=3.10
+conda activate SaProt
+pip install pip==24.0
+pip install -r saprot_requirements.txt
+```
+
+pipeline: `extract_saprot_emb.py`
+
+**model weights**
+already in gpu2/3, ask for zmm
 
 ## 1.3 ESM2
 from: https://github.com/facebookresearch/esm
