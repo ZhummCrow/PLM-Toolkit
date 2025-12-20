@@ -1,5 +1,5 @@
 from esm.models.esmc import ESMC
-from esm.sdk.api import ESMProtein
+from esm.sdk.api import ESMProtein, LogitsConfig
 from esm.tokenization import get_esmc_model_tokenizers
 import torch
 from Bio import SeqIO
@@ -52,18 +52,16 @@ def get_esmc_embedding(model, device, sequence: str):
     """
     with torch.no_grad():
         protein = ESMProtein(sequence=sequence)
-        input_ids = model._tokenize([protein.sequence])
-        input_ids = input_ids.to(device)
+        protein_tensor = model.encode(protein).to(device)
+        logits_output  = model.logits(protein_tensor, LogitsConfig(sequence=True, return_embeddings=True))
         
-        output = model(input_ids)
-        embeddings = output.embeddings
-
         # 前后会padding起止符
-        embedding = embeddings[:, 1:-1, :]  # 形状变为 [1, L, embedding_dim]
+        embeddings = logits_output.embeddings[:, 1:-1, :]  # 形状变为 [1, L, embedding_dim]
+        logits = logits_output.logits.sequence[:, 1:-1, :]  # 形状变为 [1, L, tokens]
 
-    return embedding.float().cpu()[0]  # 取第一个样本的CLS embedding
+    return embeddings.cpu()[0],logits.cpu()[0]  # 取第一个样本的CLS embedding
 
-def process_fasta(input_faa: str, outdir: str, model, device):
+def process_fasta(input_faa: str, outdir: str, model, save_type, Skip_existing_files,device):
     """
     处理FASTA文件，为每条序列生成embedding文件
     显示进度条
@@ -81,16 +79,22 @@ def process_fasta(input_faa: str, outdir: str, model, device):
         sequence = str(record.seq)
 
         # 生成输出文件名
-        output_file = os.path.join(outdir, f"{seq_id}.tensor")
+        emb_output_file = os.path.join(outdir, f"{seq_id}.tensor")
+        logits_output_file = os.path.join(outdir, f"{seq_id}_logits.tensor")
 
         # 如果文件已存在则跳过
-        if os.path.exists(output_file):
-            continue  # 不再打印跳过信息以保持进度条整洁
+        if Skip_existing_files and ((save_type=='embedding' and os.path.exists(emb_output_file)) or \
+            (save_type=='logits' and os.path.exists(logits_output_file)) or \
+            (save_type=='both' and os.path.exists(emb_output_file) and os.path.exists(logits_output_file))):
+            continue
 
         try:
             # 获取embedding
-            embedding = get_esmc_embedding(model, device, sequence)
-            torch.save(embedding,output_file)
+            embedding,logits = get_esmc_embedding(model, device, sequence)
+            if save_type =='both' or save_type=='embedding':
+                torch.save(embedding,emb_output_file)
+            if save_type =='both' or save_type=='logits':
+                torch.save(logits,logits_output_file)
 
         except Exception as e:
             print(f"\nError processing {seq_id}: {str(e)}")  # 错误信息换行显示，避免干扰进度条
@@ -116,6 +120,13 @@ def create_parser():
         "--fasta_file",
         type=pathlib.Path,
         help="FASTA file on which to extract representations",
+    )
+    parser.add_argument(
+        "--save_type",
+        type=str,
+        default="embedding",  
+        choices=["embedding", "logits", "both"],
+        help="Which type of data (embedding, logits, both) to save (default: embedding)",
     )
     parser.add_argument(
         "--output_dir",
@@ -144,7 +155,7 @@ def main():
 
     # 处理FASTA文件, 提取embedding
     print(f"Processing sequences from {args.fasta_file}...")
-    process_fasta(args.fasta_file,args.output_dir,client,device)
+    process_fasta(args.fasta_file,args.output_dir,client,args.save_type,args.Skip_existing_files,device)
     print("Processing completed.")
 
 if __name__ == "__main__":
