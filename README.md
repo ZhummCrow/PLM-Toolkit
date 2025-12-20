@@ -6,8 +6,12 @@ A unified toolkit for extracting representations from diverse Protein Language M
 5G 18 min 1w5 sequences(lenth 770) in RTX5090
 
 install
+```
+conda create --name esmc python=3.10
+pip install esm
+```
 
 use
 ```
-    python extract_esmc_emb.py --model_name 600m --model_location /path/esmc_600m_2024_12_v0.pth --fasta_file /path/seqs.fasta --output_dir /path/esmc_600m_embs/
+python extract_esmc_emb.py --model_name 600m --model_location /path/esmc_600m_2024_12_v0.pth --fasta_file /path/seqs.fasta --output_dir /path/esmc_600m_embs/
 ```
