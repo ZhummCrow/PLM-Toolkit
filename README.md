@@ -1,9 +1,9 @@
 # PLM-Toolkit
 A unified toolkit for extracting representations from diverse Protein Language Models (PLMs).
 
-# Protein representation
+# 1. Protein representation
 
-## ESM-C
+## 1.1 ESM-C
 from: https://github.com/evolutionaryscale/esm
 
 **time and memory for reference**:
@@ -24,19 +24,19 @@ python extract_esmc_emb.py --model_name 600m --model_location /path/esmc_600m_20
 already in gpu2/3, ask for zmm
 
 
-## SaProt
+## 1.2 SaProt
 from: https://github.com/westlake-repl/SaProt.git
 
 
-## ESM2
+## 1.3 ESM2
 from: https://github.com/facebookresearch/esm
 
 
 
 
-# Molecular representation
+# 2. Molecular representation
 
-## Molecular Fingerprint
+## 2.1 Molecular Fingerprint
 **install**:
 ```
 conda install -c conda-forge rdkit
@@ -44,5 +44,5 @@ conda install -c conda-forge rdkit
 pipeline: `extract_molecular_fingerprint.ipynb`
 
 
-## UniMol
+## 2.2 UniMol
 from: https://github.com/deepmodeling/Uni-Mol
